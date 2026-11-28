@@ -8,6 +8,20 @@ final expenseRepoProvider = Provider<ExpenseRepository>((ref) {
   return ExpenseRepository();
 });
 
+/// Incremented after every write that changes expense data.
+///
+/// All expense-derived providers watch this value, so one notification
+/// invalidates every cached filter combination as well as the today/week/month
+/// totals. Without this, a `FutureProvider` keeps serving the result it cached
+/// the first time it was read.
+final expenseDataRevisionProvider = StateProvider<int>((ref) => 0);
+
+/// Call after creating, updating or deleting an expense (or deleting a
+/// category, which cascades to its expenses).
+void notifyExpenseDataChanged(WidgetRef ref) {
+  ref.read(expenseDataRevisionProvider.notifier).state++;
+}
+
 final categoriesProvider = FutureProvider<List<Category>>((ref) async {
   final repo = ref.watch(expenseRepoProvider);
   return repo.getAllCategories();
@@ -15,6 +29,7 @@ final categoriesProvider = FutureProvider<List<Category>>((ref) async {
 
 final expensesProvider =
     FutureProvider.family<List<Expense>, FilterParams>((ref, params) async {
+  ref.watch(expenseDataRevisionProvider);
   final repo = ref.read(expenseRepoProvider);
   return repo.getExpenses(
     start: params.start,
@@ -24,16 +39,19 @@ final expensesProvider =
 });
 
 final todayTotalProvider = FutureProvider<double>((ref) async {
+  ref.watch(expenseDataRevisionProvider);
   final repo = ref.watch(expenseRepoProvider);
   return repo.getTodayTotal();
 });
 
 final weekTotalProvider = FutureProvider<double>((ref) async {
+  ref.watch(expenseDataRevisionProvider);
   final repo = ref.watch(expenseRepoProvider);
   return repo.getWeekTotal();
 });
 
 final monthTotalProvider = FutureProvider<double>((ref) async {
+  ref.watch(expenseDataRevisionProvider);
   final repo = ref.watch(expenseRepoProvider);
   return repo.getMonthTotal();
 });

@@ -3,9 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../models/category.dart';
 import '../main.dart';
 import 'package:isar/isar.dart';
+import '../utils/category_icons.dart';
 import '../viewmodels/expense_viewmodel.dart';
-import '../utils/string_extensions.dart';
-import 'edit_category_screen.dart'; // We'll create this next
+import 'edit_category_screen.dart';
 
 class CategoriesScreen extends ConsumerStatefulWidget {
   const CategoriesScreen({super.key});
@@ -21,28 +21,29 @@ class _CategoriesScreenState extends ConsumerState<CategoriesScreen> {
     final catsAsync = ref.watch(categoriesProvider);
 
     return Scaffold(
+      backgroundColor: const Color(0xFFF8FAFC),
       extendBodyBehindAppBar: true,
       appBar: AppBar(
         flexibleSpace: Container(
           decoration: const BoxDecoration(
             gradient: AppGradients.primary,
             borderRadius: BorderRadius.only(
-              bottomLeft: Radius.circular(30),
-              bottomRight: Radius.circular(30),
+              bottomLeft: Radius.circular(28),
+              bottomRight: Radius.circular(28),
             ),
           ),
         ),
         title: Text('Categories', style: theme.appBarTheme.titleTextStyle),
         shape: const RoundedRectangleBorder(
           borderRadius: BorderRadius.only(
-            bottomLeft: Radius.circular(30),
-            bottomRight: Radius.circular(30),
+            bottomLeft: Radius.circular(28),
+            bottomRight: Radius.circular(28),
           ),
         ),
       ),
       body: Column(
         children: [
-          const SizedBox(height: 110),
+          const SizedBox(height: 104),
           Expanded(
             child: catsAsync.when(
               data: (cats) => _buildCategoriesList(cats),
@@ -58,6 +59,7 @@ class _CategoriesScreenState extends ConsumerState<CategoriesScreen> {
       ),
       floatingActionButton: FloatingActionButton.extended(
         backgroundColor: AppColors.violetPrimary,
+        elevation: 4,
         icon: const Icon(Icons.add, color: Colors.white),
         label: const Text(
           'Add Category',
@@ -69,27 +71,32 @@ class _CategoriesScreenState extends ConsumerState<CategoriesScreen> {
   }
 
   Widget _buildCategoriesList(List<Category> cats) {
-    final theme = Theme.of(context);
-
     if (cats.isEmpty) {
       return Center(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(Icons.category_outlined, size: 80, color: Colors.grey.shade300),
+            Container(
+              padding: const EdgeInsets.all(22),
+              decoration: BoxDecoration(
+                color: AppColors.violetPrimary.withValues(alpha: 0.08),
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(Icons.category_outlined, size: 64, color: AppColors.violetPrimary),
+            ),
             const SizedBox(height: 16),
-            Text(
+            const Text(
               'No categories available',
               style: TextStyle(
                 fontSize: 18,
-                color: Colors.grey.shade600,
-                fontWeight: FontWeight.w500,
+                color: Color(0xFF475569),
+                fontWeight: FontWeight.w600,
               ),
             ),
             const SizedBox(height: 8),
-            Text(
+            const Text(
               'Add a category using the button below',
-              style: TextStyle(fontSize: 14, color: Colors.grey.shade500),
+              style: TextStyle(fontSize: 14, color: Color(0xFF94A3B8)),
             ),
           ],
         ),
@@ -101,92 +108,113 @@ class _CategoriesScreenState extends ConsumerState<CategoriesScreen> {
       itemCount: cats.length,
       itemBuilder: (context, i) {
         final c = cats[i];
-        final isClosable = c.isClosable ?? false;
+        final isClosable = c.isClosable;
+        final color = CategoryIcons.getColor(c.colorHex, isClosable: isClosable);
+        final icon = CategoryIcons.getIcon(c.icon);
 
-        return GestureDetector(
-          onTap: () => _navigateToEditCategory(context, c.id!),
-          child: Container(
-            margin: const EdgeInsets.only(bottom: 12),
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                colors: isClosable
-                    ? [const Color(0xFFFFFFFF), const Color(0xFFF3E5F5)]
-                    : [const Color(0xFFFFFFFF), const Color(0xFFFFF9E6)],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
+        return Container(
+          margin: const EdgeInsets.only(bottom: 12),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: const Color(0xFFF1F5F9)),
+            boxShadow: const [
+              BoxShadow(
+                color: Color(0x06000000),
+                blurRadius: 8,
+                offset: Offset(0, 3),
               ),
-              borderRadius: BorderRadius.circular(16),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withOpacity(0.08),
-                  blurRadius: 8,
-                  offset: const Offset(0, 3),
-                ),
-              ],
-            ),
-            child: ListTile(
-              contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-              leading: Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  gradient: isClosable ? AppGradients.investment : AppGradients.consumption,
-                  borderRadius: BorderRadius.circular(12),
-                  boxShadow: [
-                    BoxShadow(
-                      color: (isClosable
-                              ? AppColors.investmentStart
-                              : AppColors.consumptionStart)
-                          .withOpacity(0.3),
-                      blurRadius: 8,
-                      offset: const Offset(0, 2),
-                    ),
-                  ],
-                ),
-                child: Icon(
-                  isClosable ? Icons.lock_clock_rounded : Icons.shopping_cart_rounded,
-                  color: Colors.white,
-                  size: 24,
-                ),
-              ),
-              title: Text(
-                c.name,
-                style: theme.textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.bold),
-              ),
-              subtitle: Padding(
-                padding: const EdgeInsets.only(top: 6),
+            ],
+          ),
+          child: Material(
+            color: Colors.transparent,
+            child: InkWell(
+              borderRadius: BorderRadius.circular(18),
+              onTap: () => _navigateToEditCategory(context, c.id),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
                 child: Row(
                   children: [
+                    // Category icon avatar
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                      width: 48,
+                      height: 48,
                       decoration: BoxDecoration(
-                        color: (isClosable
-                                ? AppColors.investmentStart
-                                : AppColors.consumptionStart)
-                            .withOpacity(0.1),
-                        borderRadius: BorderRadius.circular(8),
+                        color: color.withValues(alpha: 0.15),
+                        borderRadius: BorderRadius.circular(14),
                       ),
-                      child: Text(
-                        isClosable ? 'Closable' : 'Consumption',
-                        style: TextStyle(
-                          color: isClosable
-                              ? AppColors.investmentStart
-                              : AppColors.consumptionStart,
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                        ),
+                      child: Icon(icon, color: color, size: 24),
+                    ),
+                    const SizedBox(width: 14),
+
+                    // Title & Badges
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            c.name,
+                            style: const TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.bold,
+                              color: AppColors.textPrimary,
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          Row(
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                decoration: BoxDecoration(
+                                  color: color.withValues(alpha: 0.1),
+                                  borderRadius: BorderRadius.circular(6),
+                                ),
+                                child: Text(
+                                  isClosable ? 'Closable' : 'Consumption',
+                                  style: TextStyle(
+                                    color: color,
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                              ),
+                              if (c.isRecurring) ...[
+                                const SizedBox(width: 6),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFFF1F5F9),
+                                    borderRadius: BorderRadius.circular(6),
+                                  ),
+                                  child: const Text(
+                                    'Recurring',
+                                    style: TextStyle(
+                                      color: Color(0xFF64748B),
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                              if (c.extraParams.isNotEmpty) ...[
+                                const SizedBox(width: 6),
+                                Text(
+                                  '${c.extraParams.length} fields',
+                                  style: const TextStyle(fontSize: 11, color: Color(0xFF94A3B8)),
+                                ),
+                              ],
+                            ],
+                          ),
+                        ],
                       ),
                     ),
+
+                    // Delete button
+                    IconButton(
+                      icon: Icon(Icons.delete_rounded, color: Colors.red.shade400, size: 22),
+                      onPressed: () => _showDeleteConfirmation(context, c.id),
+                    ),
                   ],
-                ),
-              ),
-              trailing: Container(
-                decoration: BoxDecoration(
-                  color: Colors.red.shade50,
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: IconButton(
-                  icon: Icon(Icons.delete_rounded, color: Colors.red.shade700),
-                  onPressed: () => _showDeleteConfirmation(context, c.id!),
                 ),
               ),
             ),
@@ -200,7 +228,7 @@ class _CategoriesScreenState extends ConsumerState<CategoriesScreen> {
     final confirm = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
         title: const Row(
           children: [
             Icon(Icons.warning_amber_rounded, color: Colors.orange),
@@ -209,7 +237,8 @@ class _CategoriesScreenState extends ConsumerState<CategoriesScreen> {
           ],
         ),
         content: const Text(
-          'Are you sure you want to delete this category? This action cannot be undone.',
+          'Are you sure you want to delete this category?\n\n'
+          'All expenses recorded under this category will also be permanently deleted.',
           style: TextStyle(fontSize: 15),
         ),
         actions: [
@@ -217,18 +246,14 @@ class _CategoriesScreenState extends ConsumerState<CategoriesScreen> {
             onPressed: () => Navigator.pop(context, false),
             child: const Text('Cancel', style: TextStyle(color: Colors.grey)),
           ),
-          Container(
-            decoration: BoxDecoration(
-              gradient: const LinearGradient(colors: [Colors.red, Colors.redAccent]),
-              borderRadius: BorderRadius.circular(8),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.red.shade600,
+              foregroundColor: Colors.white,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
             ),
-            child: TextButton(
-              onPressed: () => Navigator.pop(context, true),
-              child: const Text(
-                'Delete',
-                style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
-              ),
-            ),
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Delete', style: TextStyle(fontWeight: FontWeight.bold)),
           ),
         ],
       ),
@@ -237,6 +262,10 @@ class _CategoriesScreenState extends ConsumerState<CategoriesScreen> {
     if (confirm == true) {
       final repo = ref.read(expenseRepoProvider);
       await repo.deleteCategory(id);
+      if (!mounted) return;
+      // Deleting a category cascades to its expenses, so refresh every
+      // expense-derived provider (lists and today/week/month totals).
+      notifyExpenseDataChanged(ref);
       ref.invalidate(categoriesProvider);
     }
   }
@@ -245,13 +274,17 @@ class _CategoriesScreenState extends ConsumerState<CategoriesScreen> {
     Navigator.push(
       context,
       MaterialPageRoute(builder: (_) => const EditCategoryScreen()),
-    ).then((_) => ref.invalidate(categoriesProvider));
+    ).then((_) {
+      if (mounted) ref.invalidate(categoriesProvider);
+    });
   }
 
   void _navigateToEditCategory(BuildContext context, Id categoryId) {
     Navigator.push(
       context,
       MaterialPageRoute(builder: (_) => EditCategoryScreen(categoryId: categoryId)),
-    ).then((_) => ref.invalidate(categoriesProvider));
+    ).then((_) {
+      if (mounted) ref.invalidate(categoriesProvider);
+    });
   }
 }

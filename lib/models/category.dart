@@ -4,7 +4,8 @@ part 'category.g.dart';
 
 @Collection()
 class Category {
-  Id? id = Isar.autoIncrement;
+  // BUG-08 fix: Id must be non-nullable (matches Isar convention & Expense model)
+  Id id = Isar.autoIncrement;
 
   late String name;
   int? colorHex;
@@ -33,16 +34,10 @@ class Category {
     this.extraParams = const [],
   });
 
-  Category.create({
-    required this.name,
-    this.colorHex,
-    this.icon,
-    this.isClosable = false,
-    this.isRecurring = false,
-    this.extraParams = const [],
-  });
+  // BUG-14 fix: Category.create was identical to Category() — removed.
+  // edit_category_screen.dart has been updated to use Category() directly.
 
-  @ignore
+  // Isar ignores operator overrides automatically; @ignore is not valid here.
   @override
   bool operator ==(Object other) {
     if (identical(this, other)) return true;

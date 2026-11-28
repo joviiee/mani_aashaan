@@ -11,19 +11,23 @@ void main() async {
 
 // Theme Colors
 class AppColors {
-  static const violetPrimary = Color(0xFF6A1B9A); // Deep Purple
-  static const violetSecondary = Color(0xFF9C27B0); // Medium Purple
-  static const yellowAccent = Color(0xFFFFC107); // Amber Yellow
-  static const yellowLight = Color(0xFFFFD54F); // Light Yellow
-  static const violetLight = Color(0xFFBA68C8); // Light Purple
-  
-  // Consumption colors (Yellow theme)
-  static const consumptionStart = Color(0xFFFFC107);
-  static const consumptionEnd = Color(0xFFFFD54F);
-  
-  // Investment colors (Violet theme)
-  static const investmentStart = Color(0xFF6A1B9A);
-  static const investmentEnd = Color(0xFF9C27B0);
+  static const violetPrimary = Color(0xFF6B21A8); // Deep Purple / Violet
+  static const violetSecondary = Color(0xFF9333EA); // Modern Vibrant Purple
+  static const yellowAccent = Color(0xFFF59E0B); // Warm Amber
+  static const yellowLight = Color(0xFFFBBF24); // Light Amber
+  static const violetLight = Color(0xFFC084FC); // Light Purple
+  static const background = Color(0xFFF8FAFC); // Clean slate background
+  static const surface = Colors.white;
+  static const textPrimary = Color(0xFF0F172A); // Dark slate
+  static const textSecondary = Color(0xFF64748B); // Muted slate
+
+  // Consumption colors (Warm Theme)
+  static const consumptionStart = Color(0xFFF59E0B);
+  static const consumptionEnd = Color(0xFFFBBF24);
+
+  // Investment colors (Purple Theme)
+  static const investmentStart = Color(0xFF6B21A8);
+  static const investmentEnd = Color(0xFF9333EA);
 }
 
 // Gradient Definitions
@@ -33,25 +37,25 @@ class AppGradients {
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
   );
-  
+
   static const accent = LinearGradient(
     colors: [AppColors.yellowAccent, AppColors.yellowLight],
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
   );
-  
+
   static const consumption = LinearGradient(
     colors: [AppColors.consumptionStart, AppColors.consumptionEnd],
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
   );
-  
+
   static const investment = LinearGradient(
     colors: [AppColors.investmentStart, AppColors.investmentEnd],
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
   );
-  
+
   static const cardBackground = LinearGradient(
     colors: [Colors.white, Color(0xFFFAFAFA)],
     begin: Alignment.topLeft,
@@ -73,24 +77,24 @@ class ExpenseApp extends StatelessWidget {
           seedColor: AppColors.violetPrimary,
           primary: AppColors.violetPrimary,
           secondary: AppColors.yellowAccent,
-          surface: const Color(0xFFF5F5F5),
+          surface: AppColors.surface,
           brightness: Brightness.light,
         ),
-        scaffoldBackgroundColor: const Color(0xFFF5F5F5),
+        scaffoldBackgroundColor: AppColors.background,
         cardTheme: const CardThemeData(
-          elevation: 2,
-          shadowColor: Colors.black26,
+          elevation: 0,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.all(Radius.circular(16)),
+            borderRadius: BorderRadius.all(Radius.circular(18)),
+            side: BorderSide(color: Color(0xFFF1F5F9)),
           ),
           color: Colors.white,
         ),
         elevatedButtonTheme: ElevatedButtonThemeData(
           style: ElevatedButton.styleFrom(
-            elevation: 3,
-            padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 16),
+            elevation: 2,
+            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(14),
             ),
             backgroundColor: AppColors.violetPrimary,
             foregroundColor: Colors.white,
@@ -100,18 +104,19 @@ class ExpenseApp extends StatelessWidget {
           filled: true,
           fillColor: Colors.white,
           border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(12),
-            borderSide: BorderSide(color: Colors.grey.shade300),
+            borderRadius: BorderRadius.circular(14),
+            borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
           ),
           enabledBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(12),
-            borderSide: BorderSide(color: Colors.grey.shade300),
+            borderRadius: BorderRadius.circular(14),
+            borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
           ),
+
           focusedBorder: const OutlineInputBorder(
-            borderRadius: BorderRadius.all(Radius.circular(12)),
+            borderRadius: BorderRadius.all(Radius.circular(14)),
             borderSide: BorderSide(color: AppColors.violetPrimary, width: 2),
           ),
-          contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+          contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
           iconColor: AppColors.violetPrimary,
           prefixIconColor: AppColors.violetPrimary,
         ),
@@ -123,18 +128,18 @@ class ExpenseApp extends StatelessWidget {
           titleTextStyle: TextStyle(
             fontWeight: FontWeight.bold,
             fontSize: 20,
-            letterSpacing: 0.5,
+            letterSpacing: 0.3,
             color: Colors.white,
           ),
-          iconTheme: IconThemeData(color: Colors.white, size: 26),
+          iconTheme: IconThemeData(color: Colors.white, size: 24),
         ),
         floatingActionButtonTheme: const FloatingActionButtonThemeData(
-          elevation: 6,
+          elevation: 4,
           backgroundColor: AppColors.violetPrimary,
           foregroundColor: Colors.white,
-          extendedPadding: EdgeInsets.symmetric(horizontal: 20),
+          extendedPadding: EdgeInsets.symmetric(horizontal: 18),
           extendedTextStyle: TextStyle(
-            fontSize: 12,
+            fontSize: 13,
             fontWeight: FontWeight.bold,
           ),
         ),
@@ -147,11 +152,11 @@ class ExpenseApp extends StatelessWidget {
         fontFamily: 'Roboto',
         textTheme: const TextTheme(
           headlineLarge: TextStyle(fontSize: 28, fontWeight: FontWeight.bold, color: Colors.white),
-          headlineMedium: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: AppColors.violetPrimary),
-          titleLarge: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: AppColors.violetPrimary),
-          titleMedium: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: AppColors.violetPrimary),
-          bodyLarge: TextStyle(fontSize: 12, color: Color(0xFF2C2C2C)),
-          bodyMedium: TextStyle(fontSize: 10),
+          headlineMedium: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: AppColors.textPrimary),
+          titleLarge: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.textPrimary),
+          titleMedium: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: AppColors.violetPrimary),
+          bodyLarge: TextStyle(fontSize: 15, fontWeight: FontWeight.w500, color: AppColors.textPrimary),
+          bodyMedium: TextStyle(fontSize: 13, color: AppColors.textSecondary),
         ),
       ),
       home: const HomeScreen(),

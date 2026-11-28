@@ -2,6 +2,7 @@ import 'package:isar/isar.dart';
 import '../data/isar_service.dart';
 import '../models/expense.dart';
 import '../models/category.dart';
+import '../utils/date_ranges.dart';
 
 class ExpenseRepository {
   Future<Isar> _db() => IsarService.open();
@@ -19,30 +20,36 @@ class ExpenseRepository {
     return await isar.categorys.where().findAll();
   }
 
-  /// ✅ Get Category by ID
   Future<Category?> getCategoryById(Id id) async {
     final isar = await _db();
     return await isar.categorys.get(id);
   }
 
+  /// BUG-04 fix: also delete all expenses linked to the category to avoid
+  /// orphaned/dangling IsarLink references.
   Future<void> deleteCategory(Id id) async {
     final isar = await _db();
     await isar.writeTxn(() async {
+      // Delete all expenses that belong to this category first
+      final orphaned = await isar.expenses
+          .filter()
+          .category((c) => c.idEqualTo(id))
+          .findAll();
+      await isar.expenses.deleteAll(orphaned.map((e) => e.id).toList());
       await isar.categorys.delete(id);
     });
   }
 
-  /// ✅ Update existing Category
+  /// Update existing Category
+  /// BUG-08 fix: id is now non-nullable — no more ?? -1 fallback needed.
   Future<void> updateCategory(Category updatedCategory) async {
     final isar = await _db();
     await isar.writeTxn(() async {
-      // Fetch the existing category
-      final existing = await isar.categorys.get(updatedCategory.id ?? -1);
+      final existing = await isar.categorys.get(updatedCategory.id);
       if (existing == null) {
         throw Exception('Category with ID ${updatedCategory.id} not found');
       }
 
-      // Update fields (only overwrite if provided)
       existing.name = updatedCategory.name;
       existing.colorHex = updatedCategory.colorHex;
       existing.icon = updatedCategory.icon;
@@ -50,7 +57,6 @@ class ExpenseRepository {
       existing.isRecurring = updatedCategory.isRecurring;
       existing.extraParams = updatedCategory.extraParams;
 
-      // Save changes
       await isar.categorys.put(existing);
     });
   }
@@ -65,6 +71,8 @@ class ExpenseRepository {
     });
   }
 
+  /// BUG-05 fix: eagerly load category links after findAll() so that
+  /// expense.category.value is never null in the UI.
   Future<List<Expense>> getExpenses({
     DateTime? start,
     DateTime? end,
@@ -73,16 +81,19 @@ class ExpenseRepository {
     final isar = await _db();
 
     final now = DateTime.now();
-    start ??= DateTime(now.year, now.month, now.day);
-    end ??= now;
+    start ??= startOfDay(now);
+    end ??= addCalendarDays(start, 1);
 
-    final q = isar.expenses
-        .filter()
-        .timestampBetween(start, end)
-        .optional(category != null, (q) => q.category((c) => c.idEqualTo(category!)));
+    final q = isar.expenses.filter().timestampBetween(start, end);
+    final List<Expense> result;
+    if (category != null) {
+      result = await q.category((c) => c.idEqualTo(category)).findAll();
+    } else {
+      result = await q.findAll();
+    }
 
-    final result = await q.findAll();
-    print('Fetched ${result.length} expenses between $start and $end (category: $category)');
+    // BUG-05 fix: load lazy IsarLinks so category.value is populated
+    await Future.wait(result.map((e) => e.category.load()));
     return result;
   }
 
@@ -103,30 +114,24 @@ class ExpenseRepository {
 
   Future<double> getTodayTotal() async {
     final now = DateTime.now();
-    final start = DateTime(now.year, now.month, now.day);
-    final end = start.add(const Duration(days: 1));
+    final start = startOfDay(now);
+    final end = addCalendarDays(start, 1);
     return await getTotalSpentBetween(start, end);
   }
 
+  /// BUG-02 fix: use midnight of Monday as start, not `now` with time-of-day.
+  /// Previous code caused Monday morning expenses to be missed, and partial
+  /// next-Monday expenses to be included.
   Future<double> getWeekTotal() async {
-    final now = DateTime.now();
-    final start = now.subtract(Duration(days: now.weekday - 1)); // Monday
-    final end = start.add(const Duration(days: 7));
+    final start = startOfWeek(DateTime.now());
+    final end = addCalendarDays(start, 7);
     return await getTotalSpentBetween(start, end);
   }
 
   Future<double> getMonthTotal() async {
     final now = DateTime.now();
-    final start = DateTime(now.year, now.month, 1);
-    final end = DateTime(now.year, now.month + 1, 1);
-    print('Calculating month total from $start to $end');
+    final start = startOfMonth(now);
+    final end = endOfMonthExclusive(now);
     return await getTotalSpentBetween(start, end);
-  }
-}
-
-extension<T> on FilterQuery<T> {
-  FilterQuery<T> optional(
-      bool condition, FilterQuery<T> Function(FilterQuery<T>) apply) {
-    return condition ? apply(this) : this;
   }
 }
